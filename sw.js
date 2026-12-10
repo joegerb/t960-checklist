@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION whenever index.html or checklist.json changes so phones pick up the new copy.
-const VERSION = "t960-v1";
+const VERSION = "t960-v2";
 const FILES = ["./", "./index.html", "./checklist.json", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {

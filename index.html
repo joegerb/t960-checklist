@@ -303,7 +303,7 @@ const earcon=k=>({check:()=>tone([1320],.14),hold:()=>tone([880,520],.16),clear:
 /* ---------------- speech input (Web Speech API) ---------------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const Voice={
-  rec:null, gen:0, mode:"off", handled:new Set(), local:false, readyOnce:false,
+  rec:null, gen:0, mode:"off", handled:new Set(), local:false, readyOnce:false, denied:0,
   available(){return !!SR},
   active(){return voiceOn&&!!this.rec},
   setMode(m){this.mode=m},
@@ -313,7 +313,7 @@ const Voice={
     try{ r=new SR(); }catch(e){ this.fail("Speech recognition could not start."); return; }
     r.lang="en-US"; r.continuous=true; r.interimResults=true; r.maxAlternatives=3;
     if(this.local&&"processLocally" in r)r.processLocally=true;
-    r.onaudiostart=()=>{ if(gen!==this.gen)return; if(mic.state==="starting"){ mic.state="ready"; setMic(); render(); if(session&&!session.complete&&!speaking)present(); } };
+    r.onaudiostart=()=>{ if(gen!==this.gen)return; this.denied=0; if(mic.state==="starting"){ mic.state="ready"; setMic(); render(); if(session&&!session.complete&&!speaking)present(); } };
     r.onresult=e=>{ if(gen!==this.gen)return;
       for(let i=e.resultIndex;i<e.results.length;i++){
         const res=e.results[i], key=gen+":"+i; if(this.handled.has(key))continue;
@@ -322,13 +322,22 @@ const Voice={
       }};
     r.onerror=e=>{ if(gen!==this.gen)return;
       if(e.error==="no-speech"||e.error==="aborted")return;
-      if(e.error==="not-allowed"||e.error==="service-not-allowed")return this.fail("Microphone permission was refused. Allow it in Chrome site settings.");
+      if(e.error==="not-allowed"||e.error==="service-not-allowed"){
+        // Android Chrome also reports not-allowed when listening restarts while the app is off screen.
+        if(document.hidden){ logVoice("paused: app not on screen"); return; }
+        if(++this.denied<=3){ logVoice("not-allowed while visible, retrying"); return; } // onend restarts
+        return micPermission().then(p=>this.fail(p==="denied"
+          ?"Microphone permission was refused. Allow it in Chrome site settings."
+          :"Speech recognition would not start. Tap Voice on to try again."));
+      }
       if(e.error==="audio-capture")return this.fail("No microphone found. Check the headset.");
       if(e.error==="network")return this.fail("Speech recognition needs internet on this phone. Download offline voice on the home screen, or use the buttons.");
       if(e.error==="language-not-supported"&&this.local){this.local=false;message="Offline voice not installed; using online recognition.";return}
       logVoice("error "+e.error);
     };
-    r.onend=()=>{ if(gen!==this.gen)return; this.rec=null; if(voiceOn)setTimeout(()=>{ if(voiceOn&&gen===this.gen)this.start(); },120); };
+    r.onend=()=>{ if(gen!==this.gen)return; this.rec=null;
+      // While off screen, wait; the visibilitychange handler restarts listening.
+      if(voiceOn&&!document.hidden)setTimeout(()=>{ if(voiceOn&&gen===this.gen&&!document.hidden)this.start(); },this.denied?600:120); };
     this.rec=r;
     try{ r.start(); this.retries=0; }
     catch(e){ this.rec=null; if((this.retries=(this.retries||0)+1)>5)return this.fail("Speech recognition could not start.");
@@ -367,6 +376,11 @@ const Voice={
     voiceCommand(cmd); return true;
   }
 };
+async function micPermission(){ try{ return (await navigator.permissions.query({name:"microphone"})).state; }catch(e){ return "unknown"; } }
+// Coming back on screen: pick listening up again (Android stops it while the app is in the background).
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible"&&voiceOn&&!Voice.rec){ Voice.denied=0; logVoice("resumed: app on screen"); Voice.restart(); }
+});
 const vlog=[]; function logVoice(s){vlog.push(new Date().toLocaleTimeString()+" "+s); if(vlog.length>200)vlog.shift()}
 
 async function checkOfflineVoice(){

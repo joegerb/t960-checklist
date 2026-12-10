@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b4f6c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>T-960 Flight Checklist</title>
+<style>
+:root{
+  --bg:#eef2f4; --card:#ffffff; --ink:#10222b; --muted:#4a606b; --line:#b9c8cf;
+  --ok:#0d6b45; --ok-ink:#ffffff; --hold:#b3261e; --hold-ink:#ffffff; --warn:#8a5a00; --warn-bg:#fff2d6;
+  --crit:#b3261e; --acc:#0b4f6c; --bad-bg:#fde8e6; --good-bg:#e1f3ea;
+  font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg);
+}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1a20;--card:#17262e;--ink:#eaf2f5;--muted:#a3b8c1;--line:#34505c;
+  --ok:#2f9e6b;--hold:#e5564c;--warn:#f1b24a;--warn-bg:#3a2d10;--crit:#ff8a80;--acc:#6cc3e6;--bad-bg:#3d1c19;--good-bg:#123226}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent} body{margin:0;background:var(--bg);min-height:100vh}
+button,input,textarea{font:inherit;color:inherit}
+main{max-width:760px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom))}
+h1{font-size:1.1rem;margin:0}.sub{color:var(--muted);font-size:.85rem}
+.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.spacer{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+button{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;min-height:52px;cursor:pointer;font-weight:600;touch-action:manipulation}
+button:disabled{opacity:.45}
+button.small{min-height:44px;padding:6px 12px;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:99px;padding:5px 12px;font-weight:600;font-size:.85rem;background:var(--card)}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--muted);flex:none}
+.pill.listening .dot{background:var(--ok)} .pill.speaking .dot{background:var(--acc)}
+.pill.error{border-color:var(--hold)} .pill.error .dot{background:var(--hold)} .pill.starting .dot{background:var(--warn)}
+.badge{border-radius:6px;padding:2px 8px;font-size:.78rem;font-weight:700;letter-spacing:.04em}
+.b-rehearsal{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn)}
+.b-crit{background:var(--bad-bg);color:var(--crit);border:1px solid var(--crit)}
+.banner{border-radius:12px;padding:12px 14px;margin-bottom:12px;font-weight:600}
+.banner.warn{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn)}
+.banner.bad{background:var(--bad-bg);color:var(--crit);border:1px solid var(--crit)}
+.banner.good{background:var(--good-bg);color:var(--ok);border:1px solid var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px} @media(max-width:560px){.grid2{grid-template-columns:1fr}}
+label{display:block;font-size:.85rem;color:var(--muted);margin:8px 0 3px}
+input[type=text],textarea{width:100%;border:2px solid var(--line);border-radius:10px;padding:10px;background:var(--card);min-height:48px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.start{min-height:76px;font-size:1.2rem;flex:1;background:var(--acc);color:#fff;border-color:var(--acc)}
+.start.alt{background:var(--card);color:var(--ink);border-color:var(--acc)}
+ul.setup{list-style:none;margin:8px 0 0;padding:0}
+ul.setup li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+ul.setup .t{flex:1;font-size:.92rem} .chip{font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.chip.done{background:var(--good-bg);color:var(--ok)} .chip.open{background:var(--bad-bg);color:var(--crit)}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;flex:1;min-width:90px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.section{color:var(--muted);font-weight:600;font-size:.95rem;margin:2px 0}
+.itemcard{padding:18px 16px 14px}
+.iid{font-size:1.1rem;font-weight:700;color:var(--acc)}
+.itext{font-size:clamp(1.45rem,6.4vw,2.4rem);line-height:1.2;font-weight:650;margin:6px 0 8px;min-height:3.6em}
+.note{color:var(--muted);font-size:.88rem}
+.holdbox{display:none;border:3px solid var(--hold);background:var(--bad-bg);color:var(--crit);border-radius:12px;padding:10px 14px;font-weight:800;font-size:1.2rem;margin-top:8px}
+.held .holdbox{display:block}
+.actions{display:grid;grid-template-columns:2fr 3fr;gap:12px;margin:12px 0}
+.hold-btn{background:var(--hold);color:var(--hold-ink);border-color:var(--hold);font-size:1.6rem;min-height:120px;letter-spacing:.04em}
+.check-btn{background:var(--ok);color:var(--ok-ink);border-color:var(--ok);font-size:1.9rem;min-height:120px}
+.clear-btn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn);font-size:1.6rem;min-height:120px;grid-column:1/-1}
+.second{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.second button{font-size:.92rem;padding:8px}
+.qr{font-size:.85rem;color:var(--muted);margin-top:10px}
+details summary{cursor:pointer;font-weight:600;padding:6px 0}
+ol.items{margin:6px 0 0;padding-left:0;list-style:none;font-size:.9rem}
+ol.items li{display:flex;gap:8px;padding:3px 0;border-top:1px solid var(--line)}
+ol.items .s{width:80px;font-weight:700;flex:none}
+.s.Checked{color:var(--ok)} .s.Hold{color:var(--crit)} .s.NA{color:var(--warn)}
+dialog{border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);max-width:560px;width:94%}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.chips button{min-height:44px;font-weight:500}
+.msg{min-height:1.4em;font-weight:600;color:var(--warn);margin:4px 2px}
+pre.rec{white-space:pre-wrap;font-size:.8rem;background:var(--bg);border-radius:10px;padding:10px;max-height:55vh;overflow:auto}
+ul.recs{list-style:none;padding:0;margin:0} ul.recs li{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+ul.recs .t{flex:1;font-size:.88rem;word-break:break-all}
+</style>
+</head>
+<body>
+<main id="app"><div class="card">Starting...</div></main>
+
+<dialog id="nadlg">
+  <h2 style="margin-top:0">Mark N/A</h2>
+  <div class="note">Touch only. A reason is recorded. Critical items cannot be N/A.</div>
+  <div class="chips">
+    <button type="button" data-r="Not installed on this aircraft">Not installed</button>
+    <button type="button" data-r="Not required for this flight">Not required this flight</button>
+    <button type="button" data-r="Not applicable at this site">Not at this site</button>
+  </div>
+  <textarea id="nareason" rows="2" placeholder="Reason"></textarea>
+  <div class="row" style="margin-top:12px"><button id="naok" class="small" style="background:var(--acc);color:#fff">Record N/A</button><button id="nacancel" class="small">Cancel</button></div>
+</dialog>
+
+<dialog id="recdlg">
+  <h2 style="margin-top:0" id="rectitle">Record</h2>
+  <pre class="rec" id="rectext"></pre>
+  <div class="row"><button id="recshare" class="small" style="background:var(--acc);color:#fff">Share / save file</button><button id="recclose" class="small">Close</button></div>
+</dialog>
+
+<input type="file" id="importfile" accept=".json,application/json" style="display:none">
+
+<script>
+"use strict";
+/* ======================================================================
+   T-960 flight checklist, Android edition.
+   Same rules as the PC app (engine.py / controller.py):
+   - only an explicit check advances; hold beats everything
+   - critical items cannot be N/A; N/A is touch-only with a reason
+   - touch-only items (E5) cannot be checked by voice
+   - live preflight blocked until all setup gates are done
+   - record rewritten after every action; resume offered for 20 minutes
+   ====================================================================== */
+const CFG = {minDwell:0.6, resumeMinutes:20, checkMinConfidence:0.6, aircraft:"Tarot T-960 hexacopter"};
+const UNCHECKED="Unchecked", CHECKED="Checked", NA="N/A";
+const PHASE_LABEL={preflight:"Preflight",postflight:"Postflight"};
+const K={setup:"t960.setup", session:"t960.session", records:"t960.records", pilot:"t960.pilot"};
+
+const store={
+  get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){localStorage.setItem(k,JSON.stringify(v))},
+  del(k){localStorage.removeItem(k)}
+};
+const pad=n=>String(n).padStart(2,"0");
+function iso(t){ // local ISO with offset, seconds precision, like Python isoformat
+  const d=new Date(t), o=-d.getTimezoneOffset(), s=o>=0?"+":"-", a=Math.abs(o);
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}${s}${pad(Math.floor(a/60))}:${pad(a%60)}`;
+}
+function sidStamp(t){const d=new Date(t);return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`}
+
+/* ---------------- checklist ---------------- */
+let CL=null;
+function loadChecklist(data){
+  const items=[], seen=new Set();
+  for(const g of data.groups||[]){
+    if(!g.id||!["setup","preflight","postflight"].includes(g.phase))throw new Error("group needs an id and a phase: "+g.id);
+    if(!g.items||!g.items.length)throw new Error("group "+g.id+" has no items");
+    g.items.forEach((it,n)=>{
+      const text=(it.text||"").trim(); if(!text)throw new Error("empty text in "+g.id+(n+1));
+      const id=g.id+(n+1); if(seen.has(id))throw new Error("duplicate id "+id); seen.add(id);
+      items.push({id,group:g.id,title:g.title||g.id,phase:g.phase,text,say:it.say||null,critical:!!it.critical,touch_only:!!it.touch_only,note:it.note||null});
+    });
+  }
+  if(!items.length)throw new Error("checklist is empty");
+  return {name:data.name||"Checklist",revision:data.revision||"",quick_reference:data.quick_reference||[],pronunciations:data.pronunciations||{},items,
+    phase(p){return items.filter(i=>i.phase===p)}, byId(id){return items.find(i=>i.id===id)||null}};
+}
+
+/* ---------------- setup gates ---------------- */
+const Setup={
+  data:{done:{},history:[]},
+  load(){const d=store.get(K.setup,null); if(d){this.data.done=Object.fromEntries(Object.entries(d.done||{}).filter(([k])=>CL.byId(k)));this.data.history=d.history||[]}},
+  save(){store.set(K.setup,this.data)},
+  items(){return CL.phase("setup")},
+  mark(id,note){const now=iso(Date.now());this.data.done[id]={date:now,note:(note||"").trim()};this.data.history.push({at:now,item:id,action:"done",note:(note||"").trim()});this.save()},
+  reopen(id,reason){if(this.data.done[id]){delete this.data.done[id];this.data.history.push({at:iso(Date.now()),item:id,action:"reopened",note:reason||""});this.save()}},
+  open(){return this.items().filter(i=>!this.data.done[i.id])},
+  cleared(){return this.open().length===0},
+  status(){return this.items().map(i=>{const d=this.data.done[i.id];return {id:i.id,text:i.text,critical:i.critical,note:i.note,done:!!d,date:d?d.date:null,detail:d?d.note:""}})}
+};
+
+/* ---------------- session (port of engine.Session) ---------------- */
+class Session{
+  constructor(items,kind,rehearsal,header,sid){
+    this.items=items; this.kind=kind; this.rehearsal=!!rehearsal; this.header=header||{};
+    this.started=Date.now(); this.sid=sid||sidStamp(this.started)+"-"+kind+(rehearsal?"-REHEARSAL":"");
+    this.status={}; this.index=0; this.held=false; this.events=[]; this.presentedAt=null; this.finishedAt=null; this.lastEvent=this.started;
+    if(!sid)this.log("start",null,"system",rehearsal?"rehearsal":"live");
+  }
+  log(ev,item,source,detail){this.lastEvent=Date.now();this.events.push({t:iso(this.lastEvent),event:ev,item,source,detail:detail||""})}
+  get complete(){return this.index>=this.items.length}
+  get current(){return this.complete?null:this.items[this.index]}
+  result(id){return this.status[id]||{status:UNCHECKED}}
+  present(){this.presentedAt=null}
+  markPresented(){this.presentedAt=performance.now()}
+  voiceReady(){return this.presentedAt!==null&&!this.held&&!this.complete&&(performance.now()-this.presentedAt)/1000>=CFG.minDwell}
+  check(source,expect){
+    if(this.complete)return "done"; if(expect&&expect!==this.current.id)return "stale"; if(this.held)return "held";
+    if(source==="voice"){if(this.current.touch_only)return "touch_only"; if(!this.voiceReady())return "not_ready"}
+    const id=this.current.id; this.status[id]={status:CHECKED,source,at:iso(Date.now())}; this.log("check",id,source); this.advance(); return "ok";
+  }
+  hold(source,expect){
+    if(this.complete)return "done"; if(expect&&expect!==this.current.id)return "stale"; if(this.held)return "already_held";
+    this.held=true; this.log("hold",this.current.id,source); return "ok";
+  }
+  clearHold(source){if(!this.held)return "not_held"; this.held=false; this.presentedAt=null; this.log("clear_hold",this.current.id,source,"item must be rechecked"); return "ok"}
+  na(reason,source,expect){
+    if(this.complete)return "done"; if(expect&&expect!==this.current.id)return "stale"; if(this.held)return "held";
+    if(source==="voice")return "touch_only"; if(this.current.critical)return "critical";
+    reason=(reason||"").trim(); if(!reason)return "reason_required";
+    const id=this.current.id; this.status[id]={status:NA,source,at:iso(Date.now()),reason}; this.log("na",id,source,reason); this.advance(); return "ok";
+  }
+  back(source){
+    if(this.held)return "held"; if(this.index===0)return "at_start"; if(this.complete)this.finishedAt=null;
+    this.index--; const id=this.items[this.index].id; delete this.status[id]; this.presentedAt=null; this.log("back",id,source,"item reopened"); return "ok";
+  }
+  advance(){this.index++; this.presentedAt=null; if(this.complete){this.finishedAt=Date.now(); this.log("complete",null,"system")}}
+  unresolved(){return this.items.filter(i=>this.result(i.id).status===UNCHECKED)}
+  naItems(){return this.items.filter(i=>this.result(i.id).status===NA).map(i=>[i,this.status[i.id].reason])}
+  outcome(setupCleared){
+    if(this.rehearsal)return "REHEARSAL - not a flight record"+(this.complete?" (complete)":" (incomplete)");
+    if(!this.complete)return `INCOMPLETE - ${this.unresolved().length} item(s) not resolved`;
+    if(this.kind==="preflight"){ if(!setupCleared)return "NOT CLEARED - preflight complete but setup gates are open"; return "PREFLIGHT COMPLETE - all items resolved; pilot go confirmed by touch"}
+    return "POSTFLIGHT COMPLETE";
+  }
+  toJSON(){return {sid:this.sid,kind:this.kind,rehearsal:this.rehearsal,header:this.header,started:this.started,index:this.index,held:this.held,
+    status:this.status,events:this.events,finished_at:this.finishedAt,last_event:this.lastEvent,ids:this.items.map(i=>i.id)}}
+  static from(d){
+    const items=d.ids.map(id=>{const it=CL.byId(id); if(!it)throw new Error("saved session refers to missing item "+id); return it});
+    const s=new Session(items,d.kind,d.rehearsal,d.header,d.sid);
+    Object.assign(s,{started:d.started,index:d.index,held:d.held,status:d.status,events:d.events,finishedAt:d.finished_at,lastEvent:d.last_event,presentedAt:null});
+    return s;
+  }
+}
+
+function renderRecord(s){
+  const cleared=Setup.cleared();
+  const L=[s.rehearsal?"T-960 REHEARSAL RECORD (NOT A FLIGHT RECORD)":"T-960 FLIGHT RECORD",
+    `Checklist: ${CL.name} rev ${CL.revision}`, "Phase: "+s.kind, "Outcome: "+s.outcome(cleared)];
+  for(const [k,v] of Object.entries(s.header))L.push(`${k}: ${v}`);
+  L.push("Device: Android app");
+  L.push("Started: "+iso(s.started)); L.push("Saved: "+iso(Date.now())); L.push("");
+  if(s.kind==="preflight"){
+    L.push("SETUP GATES: "+(cleared?"all cleared":Setup.open().length+" OPEN"));
+    for(const r of Setup.status())L.push(`  [${r.done?"x":" "}] ${r.id}. ${r.text}${r.done?` (${r.date.slice(0,10)}${r.detail?"; "+r.detail:""})`:" - OPEN"}`);
+    L.push("");
+  }
+  let last=null;
+  for(const i of s.items){
+    if(i.title!==last){L.push(i.title);last=i.title}
+    const r=s.result(i.id), mark={Checked:"[x]","N/A":"[-]"}[r.status]||"[ ]";
+    let tail=r.status; if(r.status!==UNCHECKED)tail+=" by "+r.source+" "+r.at.slice(11,19); if(r.reason)tail+=" ("+r.reason+")";
+    if(s.held&&s.current===i)tail="HOLD";
+    L.push(`  ${mark} ${i.id}. ${i.text} - ${tail}${i.critical?"  [critical]":""}`);
+  }
+  const nas=s.naItems(); if(nas.length){L.push("","N/A items:");for(const [i,w] of nas)L.push(`  ${i.id}: ${w}`)}
+  const holds=s.events.filter(e=>["hold","clear_hold","back"].includes(e.event));
+  if(holds.length){L.push("","Holds and reopened items:");for(const e of holds)L.push(`  ${e.t.slice(11,19)} ${e.event} ${e.item} (${e.source})`)}
+  const ab=s.events.filter(e=>e.event==="abandoned"); if(ab.length)L.push("","Abandoned: "+ab.map(e=>e.t+" "+e.detail).join("; "));
+  return L.join("\n")+"\n";
+}
+function saveRecord(s){
+  const recs=store.get(K.records,{}); recs[s.sid]={text:renderRecord(s),saved:Date.now()}; store.set(K.records,recs);
+}
+
+/* ---------------- app state ---------------- */
+let session=null, resumable=null, message="", voiceOn=false, speaking=false, form={site:"",pilot:store.get(K.pilot,""),notes:"",rehearsal:false};
+let mic={state:"off",text:"Voice off"}, view="home", wakeLock=null;
+
+function persist(){
+  if(!session)return;
+  store.set(K.session,session.toJSON()); saveRecord(session);
+}
+function loadResumable(){
+  const d=store.get(K.session,null); if(!d)return;
+  let s; try{s=Session.from(d)}catch(e){store.del(K.session);message="Saved checklist could not be read and was set aside.";return}
+  const ageMin=(Date.now()-s.lastEvent)/60000;
+  if(s.complete){store.del(K.session)}
+  else if(ageMin<=CFG.resumeMinutes){resumable=s}
+  else{s.log("abandoned",null,"system",`not resumed within ${CFG.resumeMinutes} minutes`);saveRecord(s);store.del(K.session)}
+}
+
+/* ---------------- speech output ---------------- */
+let pron=[];
+function buildPron(){
+  pron=Object.entries(CL.pronunciations).sort((a,b)=>b[0].length-a[0].length).map(([k,v])=>{
+    const e=k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+    return [new RegExp(/^[A-Za-z0-9]/.test(k)?`(?<![A-Za-z])${e}(?![A-Za-z])`:e,"g"),v];
+  });
+}
+const spoken=t=>pron.reduce((s,[rx,r])=>s.replace(rx,r),t);
+let sayToken=0, sayTimer=null;
+function pickVoice(){
+  const vs=speechSynthesis.getVoices(); return vs.find(v=>/en[-_]US/i.test(v.lang)&&v.localService)||vs.find(v=>/^en/i.test(v.lang))||null;
+}
+function say(text,then){
+  const tok=++sayToken; speaking=true; setMic();
+  if(Voice.active())Voice.setMode("hold_only");
+  const done=()=>{ if(tok!==sayToken)return; clearTimeout(sayTimer); speaking=false; if(then)then(); Voice.afterSpeech(); setMic(); render(); };
+  if(!("speechSynthesis" in window)){message="Reading aloud is unavailable; the written line stays on screen.";done();return}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(spoken(text)); const v=pickVoice(); if(v)u.voice=v; u.lang="en-US"; u.rate=1;
+  u.onend=done; u.onerror=e=>{ if(e.error!=="canceled"&&e.error!=="interrupted"){message="Reading aloud failed ("+e.error+"); the written line stays on screen."} done(); };
+  // Some Android voices never fire onend: fall back to a timer based on length.
+  sayTimer=setTimeout(done,3000+text.length*90);
+  speechSynthesis.speak(u);
+}
+function stopSpeech(){sayToken++; clearTimeout(sayTimer); speaking=false; if(voiceOn)Voice.mode="full"; try{speechSynthesis.cancel()}catch(e){} }
+
+/* ---------------- earcons ---------------- */
+let actx=null;
+function tone(freqs,dur){
+  try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); const t0=actx.currentTime;
+    freqs.forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.type="sine";
+      g.gain.setValueAtTime(0.0001,t0+i*dur);g.gain.exponentialRampToValueAtTime(0.35,t0+i*dur+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t0+(i+1)*dur-0.01);
+      o.connect(g).connect(actx.destination);o.start(t0+i*dur);o.stop(t0+(i+1)*dur)});
+  }catch(e){}
+}
+const earcon=k=>({check:()=>tone([1320],.14),hold:()=>tone([880,520],.16),clear:()=>tone([520,880],.12)}[k]||(()=>{}))();
+
+/* ---------------- speech input (Web Speech API) ---------------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const Voice={
+  rec:null, gen:0, mode:"off", handled:new Set(), local:false, readyOnce:false,
+  available(){return !!SR},
+  active(){return voiceOn&&!!this.rec},
+  setMode(m){this.mode=m},
+  start(){
+    if(!SR)return;
+    const gen=++this.gen; let r;
+    try{ r=new SR(); }catch(e){ this.fail("Speech recognition could not start."); return; }
+    r.lang="en-US"; r.continuous=true; r.interimResults=true; r.maxAlternatives=3;
+    if(this.local&&"processLocally" in r)r.processLocally=true;
+    r.onaudiostart=()=>{ if(gen!==this.gen)return; if(mic.state==="starting"){ mic.state="ready"; setMic(); render(); if(session&&!session.complete&&!speaking)present(); } };
+    r.onresult=e=>{ if(gen!==this.gen)return;
+      for(let i=e.resultIndex;i<e.results.length;i++){
+        const res=e.results[i], key=gen+":"+i; if(this.handled.has(key))continue;
+        const alts=[]; for(let a=0;a<res.length;a++)alts.push({t:res[a].transcript,c:res[a].confidence});
+        if(this.heard(alts,res.isFinal))this.handled.add(key);
+      }};
+    r.onerror=e=>{ if(gen!==this.gen)return;
+      if(e.error==="no-speech"||e.error==="aborted")return;
+      if(e.error==="not-allowed"||e.error==="service-not-allowed")return this.fail("Microphone permission was refused. Allow it in Chrome site settings.");
+      if(e.error==="audio-capture")return this.fail("No microphone found. Check the headset.");
+      if(e.error==="network")return this.fail("Speech recognition needs internet on this phone. Download offline voice on the home screen, or use the buttons.");
+      if(e.error==="language-not-supported"&&this.local){this.local=false;message="Offline voice not installed; using online recognition.";return}
+      logVoice("error "+e.error);
+    };
+    r.onend=()=>{ if(gen!==this.gen)return; this.rec=null; if(voiceOn)setTimeout(()=>{ if(voiceOn&&gen===this.gen)this.start(); },120); };
+    this.rec=r;
+    try{ r.start(); this.retries=0; }
+    catch(e){ this.rec=null; if((this.retries=(this.retries||0)+1)>5)return this.fail("Speech recognition could not start.");
+      setTimeout(()=>{ if(voiceOn&&gen===this.gen)this.start(); },300); }
+  },
+  restart(){ // discard everything heard while the checklist was talking
+    this.gen++; const r=this.rec; this.rec=null; this.handled.clear();
+    if(r){ try{r.onend=null;r.abort()}catch(e){} }
+    if(voiceOn)this.start();
+  },
+  stop(){ this.gen++; const r=this.rec; this.rec=null; this.mode="off"; if(r){try{r.onend=null;r.abort()}catch(e){}} },
+  afterSpeech(){ if(!voiceOn)return; this.mode="full"; this.restart(); },
+  fail(text){ voiceOn=false; this.stop(); stopSpeech(); mic={state:"error",text}; message="Voice off: "+text+" Nothing was advanced. Use the buttons."; releaseWake(); render(); },
+  parse(t){
+    t=" "+t.toLowerCase().replace(/[^a-z ]/g," ").replace(/\s+/g," ").trim()+" ";
+    if(/ (clear|cleared|clearing|release) (the )?hold /.test(t))return "clear_hold";
+    if(/ (hold|hold on|holt|whole) /.test(t)&&!/ (clear|cleared) /.test(t))return "hold";
+    const w=t.trim();
+    if(/^((check|checked|czech|chek|checks)( |$))+$/.test(w))return "check";
+    if(/^(repeat|say again|again|read again)$/.test(w))return "repeat";
+    if(/^(back|go back|previous)$/.test(w))return "back";
+    if(/^(voice off|stop voice|stop listening)$/.test(w))return "stop_voice";
+    return null;
+  },
+  heard(alts,isFinal){
+    // returns true when this result has been consumed
+    let cmd=null, conf=0, text=alts[0]?alts[0].t:"";
+    for(const a of alts){const c=this.parse(a.t); if(c){cmd=c;conf=a.c;text=a.t;break}}
+    if(!cmd){ if(isFinal)logVoice(`heard "${text}" - ignored`); return isFinal; }
+    // While reading, only HOLD is acted on.
+    if(this.mode==="hold_only"&&cmd!=="hold"){ return isFinal; }
+    if(cmd==="hold"){ logVoice(`heard "${text}" -> hold`); voiceCommand("hold"); return true; }
+    if(!isFinal)return false; // everything else waits for the final result
+    if(cmd==="check"&&conf>0&&conf<CFG.checkMinConfidence){ logVoice(`heard "${text}" conf ${conf.toFixed(2)} - check refused (low confidence)`); return true; }
+    logVoice(`heard "${text}"${conf?" conf "+conf.toFixed(2):""} -> ${cmd}`);
+    voiceCommand(cmd); return true;
+  }
+};
+const vlog=[]; function logVoice(s){vlog.push(new Date().toLocaleTimeString()+" "+s); if(vlog.length>200)vlog.shift()}
+
+async function checkOfflineVoice(){
+  if(!SR||typeof SR.available!=="function")return "unsupported";
+  try{ const a=await SR.available({langs:["en-US"],processLocally:true}); if(a==="available")Voice.local=true; return a; }catch(e){ return "unsupported"; }
+}
+let offline="unknown";
+
+function setVoice(on,msg){
+  if(on&&!Voice.available()){message="Voice recognition is not available in this browser. Use Chrome. Buttons always work.";render();return}
+  if(on){
+    voiceOn=true; message=""; mic={state:"starting",text:"Starting microphone..."}; tone([0],.01);
+    Voice.start(); requestWake();
+  }else{
+    voiceOn=false; Voice.stop(); stopSpeech(); mic={state:"off",text:"Voice off"}; message=msg||"";
+  }
+  render();
+}
+function setMic(){
+  if(!voiceOn){ if(mic.state!=="error")mic={state:"off",text:"Voice off"}; return; }
+  if(mic.state==="starting"||mic.state==="error")return;
+  if(speaking)mic={state:"speaking",text:"Reading - say HOLD to stop"};
+  else if(session&&session.held)mic={state:"listening",text:"On hold - say clear hold"};
+  else mic={state:"listening",text:"Listening: check, hold, repeat, back"};
+}
+
+/* ---------------- controller ---------------- */
+function present(repeat){
+  const s=session; if(!s)return; s.present();
+  if(s.complete){announceComplete();return}
+  if(!voiceOn||mic.state==="starting")return;
+  const it=s.current, prev=s.index>0?s.items[s.index-1]:null;
+  const lead=(!prev||prev.title!==it.title)&&!repeat?it.title+". ":"";
+  const crit=it.critical?"Critical. ":"";
+  const ident=it.id.replace(/(\d+)/," $1");
+  if(s.held){say("On hold. "+(it.say||it.text)+" Say clear hold when ready.");return}
+  say(lead+ident+". "+crit+(it.say||it.text),()=>s.markPresented());
+}
+function announceComplete(){
+  const t=session.outcome(Setup.cleared()).split(" - ")[0].toLowerCase();
+  if(voiceOn)say(t.charAt(0).toUpperCase()+t.slice(1)+". Record saved.");
+}
+function voiceCommand(cmd){
+  if(!voiceOn)return;
+  if(!session){ if(cmd==="stop_voice")setVoice(false,"Voice stopped by command."); return; }
+  command(cmd,"voice");
+}
+function command(cmd,source){
+  const s=session; if(!s)return;
+  if(cmd==="hold"){ if(s.hold(source)==="ok"){stopSpeech();earcon("hold");persist();present()} }
+  else if(cmd==="clear_hold"){ if(s.clearHold(source)==="ok"){earcon("clear");persist();present()} }
+  else if(cmd==="check"){ const r=s.check(source);
+    if(r==="ok"){stopSpeech();earcon("check");persist();present()}
+    else if(r==="touch_only"){message="This item must be confirmed by touch.";say("Confirm this item by touch.")} }
+  else if(cmd==="repeat"){ stopSpeech(); present(true); }
+  else if(cmd==="back"){ if(s.back(source)==="ok"){stopSpeech();earcon("clear");persist();present()} }
+  else if(cmd==="stop_voice"){ setVoice(false,"Voice stopped by command."); }
+  setMic(); render();
+}
+const MSGS={ok:"",stale:"Screen was out of date; nothing changed.",held:"On hold. Clear hold first.",critical:"Critical items cannot be marked N/A.",
+  reason_required:"Give a reason for N/A.",at_start:"Already at the first item.",not_held:"Not on hold.",done:"Checklist is complete."};
+function reply(code){message=MSGS[code]||"";setMic();render();return code==="ok"}
+
+function start(kind){
+  if(session&&!session.complete){alert("A checklist is already running.");return}
+  if(kind==="preflight"&&!form.rehearsal&&!Setup.cleared()){alert(`Live preflight is blocked: ${Setup.open().length} setup gate(s) open. Finish them, or start a rehearsal.`);return}
+  if(resumable)discardResumable("replaced by a new session");
+  store.set(K.pilot,form.pilot.trim());
+  const hdr={Aircraft:CFG.aircraft,Pilot:form.pilot.trim(),Site:form.site.trim(),Notes:form.notes.trim()};
+  for(const k of Object.keys(hdr))if(!hdr[k])delete hdr[k];
+  session=new Session(CL.phase(kind),kind,form.rehearsal,hdr); message="";
+  persist(); requestWake(); present(); setMic(); render();
+}
+function act(a,args){
+  const s=session; if(!s)return;
+  const expect=args&&args.item;
+  if(a==="check"){const r=s.check("touch",expect); if(r==="ok"){stopSpeech();earcon("check");persist();present()} return reply(r)}
+  if(a==="hold"){const r=s.hold("touch",expect); if(r==="ok"){stopSpeech();earcon("hold");persist();present()} return reply(r)}
+  if(a==="clear"){const r=s.clearHold("touch"); if(r==="ok"){earcon("clear");persist();present()} return reply(r)}
+  if(a==="na"){const r=s.na(args.reason,"touch",expect); if(r==="ok"){stopSpeech();persist();present()} return reply(r)}
+  if(a==="back"){const r=s.back("touch"); if(r==="ok"){stopSpeech();persist();present()} return reply(r)}
+  if(a==="repeat"){stopSpeech(); if(!voiceOn&&s.current)say(s.current.id+". "+(s.current.say||s.current.text)); else present(true); render(); return true}
+}
+function closeSession(){ if(session&&session.complete){store.del(K.session);stopSpeech();session=null;message="";releaseWake();render()} }
+function abortSession(){ if(session&&!session.complete){session.log("abandoned",null,"touch","ended by pilot before completion");saveRecord(session);store.del(K.session);stopSpeech();session=null;message="";releaseWake();render()} }
+function resume(){ const s=resumable; if(!s)return; session=s; resumable=null; s.log("resumed",s.current?s.current.id:null,"touch"); persist(); requestWake(); present(); setMic(); render(); }
+function discardResumable(why){ const s=resumable; if(s){s.log("abandoned",null,"touch",why);saveRecord(s);store.del(K.session);resumable=null} }
+
+/* ---------------- screen wake lock ---------------- */
+async function requestWake(){ try{ if("wakeLock" in navigator&&!wakeLock){wakeLock=await navigator.wakeLock.request("screen");wakeLock.addEventListener("release",()=>{wakeLock=null})} }catch(e){} }
+function releaseWake(){ if(wakeLock&&!voiceOn&&!session){wakeLock.release().catch(()=>{});wakeLock=null} }
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&(session||voiceOn))requestWake(); });
+
+/* ---------------- files ---------------- */
+async function shareText(name,text){
+  const file=new File([text],name,{type:"text/plain"});
+  try{ if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return} }catch(e){ if(e.name==="AbortError")return; }
+  const a=document.createElement("a"); a.href=URL.createObjectURL(file); a.download=name; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+
+/* ---------------- views ---------------- */
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const app=document.getElementById("app"), $=id=>document.getElementById(id);
+const micPill=()=>`<span class="pill ${esc(mic.state)}"><span class="dot"></span>${esc(mic.text)}</span>`;
+const voiceBtn=()=>`<button class="small" id="voice">${voiceOn?"Voice off":"Voice on"}</button>`;
+
+function render(){
+  if(!CL)return;
+  const f=document.activeElement&&document.activeElement.id;
+  app.innerHTML = session ? runView() : view==="records" ? recordsView() : homeView();
+  bind();
+  if(f){const e=$(f); if(e&&(e.tagName==="INPUT"||e.tagName==="TEXTAREA"))e.focus()}
+}
+
+function homeView(){
+  const st=Setup.status(), openN=Setup.open().length, cleared=openN===0;
+  const rows=st.map(i=>`<li><span class="chip ${i.done?"done":"open"}">${i.done?"DONE "+esc((i.date||"").slice(0,10)):"OPEN"}</span>
+    <span class="t"><b>${esc(i.id)}</b> ${esc(i.text)}${i.critical?' <span class="badge b-crit">CRITICAL</span>':""}${i.note?`<div class="note">${esc(i.note)}</div>`:""}${i.detail?`<div class="note">Note: ${esc(i.detail)}</div>`:""}</span>
+    ${i.done?`<button class="small" data-act="reopen" data-id="${esc(i.id)}">Reopen</button>`:`<button class="small" data-act="mark" data-id="${esc(i.id)}">Mark done</button>`}</li>`).join("");
+  const res=resumable?`<div class="banner warn">Unfinished ${esc(resumable.kind)}${resumable.rehearsal?" rehearsal":""} found: item ${resumable.index+1} of ${resumable.items.length}.
+     Resuming keeps checked items checked. Conditions may have changed.
+     <div class="row" style="margin-top:8px"><button id="resume" class="small">Resume</button><button id="discard" class="small">Discard</button></div></div>`:"";
+  const blocked=!form.rehearsal&&openN>0;
+  const offlineRow = offline==="downloadable"||offline==="downloading"
+    ? `<div class="row" style="margin-top:8px"><button class="small" id="dlvoice" ${offline==="downloading"?"disabled":""}>${offline==="downloading"?"Downloading offline voice...":"Download offline voice (works without signal)"}</button></div>` : "";
+  const vinfo = !Voice.available() ? "Voice recognition is not available in this browser; open in Chrome."
+    : offline==="available" ? "Offline voice recognition is installed. Voice works without signal."
+    : "Voice recognition uses Google's online service on this phone, so it needs signal. Buttons always work offline.";
+  return `<div class="top"><h1>T-960 flight checklist</h1><span class="spacer"></span>${micPill()}${voiceBtn()}</div>
+    <div class="sub" style="margin:-4px 0 10px">Voice: Check, Hold, Clear hold, Repeat, Back, Voice off</div>
+    ${message?`<div class="banner warn">${esc(message)}</div>`:""}${res}
+    <div class="card"><div class="row"><b style="font-size:1.05rem">Setup gates</b>
+       <span class="chip ${cleared?"done":"open"}">${cleared?"ALL CLEARED":openN+" OPEN"}</span></div>
+       <div class="note">Live preflight is blocked until every gate is done. Mark a gate done only after doing the physical work.</div>
+       <details ${cleared?"":"open"}><summary>${cleared?"Show gates":"Show open gates"}</summary><ul class="setup">${rows}</ul>
+       <div class="row" style="margin-top:8px"><button class="small" id="import">Import gates from PC (setup.json)</button><button class="small" id="export">Export gates</button></div></details></div>
+    <div class="card"><div class="grid2"><div><label for="site">Site</label><input type="text" id="site" value="${esc(form.site)}" autocomplete="off"></div>
+       <div><label for="pilot">Pilot</label><input type="text" id="pilot" value="${esc(form.pilot)}" autocomplete="off"></div></div>
+       <label for="notes">Notes</label><input type="text" id="notes" value="${esc(form.notes)}" autocomplete="off">
+       <label style="display:flex;gap:10px;align-items:center;margin:12px 0;font-size:.95rem;color:var(--ink)"><input type="checkbox" id="rehearsal" ${form.rehearsal?"checked":""} style="width:26px;height:26px;flex:none"> Rehearsal (records are marked not-a-flight-record; setup gates not enforced)</label>
+       <div class="row"><button class="start" id="pre" ${blocked?"disabled":""}>Start preflight</button><button class="start alt" id="post">Start postflight</button></div>
+       ${blocked?`<div class="msg">Preflight is blocked: ${openN} setup gate(s) open. Finish them above, or tick Rehearsal.</div>`:""}</div>
+    <div class="card"><b>Voice</b><div class="note">${esc(vinfo)}</div>${offlineRow}
+       <details><summary>Voice log</summary><pre class="rec" id="vlog">${esc(vlog.slice(-60).join("\n")||"Nothing heard yet.")}</pre></details></div>
+    <div class="card"><b>Quick reference</b>${CL.quick_reference.map(q=>`<div class="note">${esc(q)}</div>`).join("")}</div>
+    <div class="row"><button class="small" id="records">Completed checklists (${Object.keys(store.get(K.records,{})).length})</button></div>
+    <div class="note" style="margin-top:14px">This is a procedural aid. It does not verify the aircraft, and a completed record does not authorize a flight.</div>`;
+}
+
+function recordsView(){
+  const recs=store.get(K.records,{}), ids=Object.keys(recs).sort().reverse();
+  const rows=ids.map(id=>`<li><span class="t">${esc(id)}</span><button class="small" data-rec="${esc(id)}">View</button><button class="small" data-share="${esc(id)}">Share</button></li>`).join("");
+  return `<div class="top"><button class="small" id="home">&larr; Back</button><h1>Completed checklists</h1></div>
+    <div class="card"><div class="note">Records are kept on this phone and rewritten after every action. Use Share to send one to OneDrive, email or Files, so it sits with your PC records.</div>
+    <ul class="recs">${rows||"<li>No records yet.</li>"}</ul>
+    ${ids.length?`<div class="row" style="margin-top:10px"><button class="small" id="shareall">Share all as one file</button><button class="small" id="clearrecs">Delete records from phone</button></div>`:""}</div>`;
+}
+
+function runView(){
+  const s=session, c=s.current, total=s.items.length, pct=Math.round(100*s.index/total);
+  const top=`<div class="top"><h1>${esc(PHASE_LABEL[s.kind])}</h1>${s.rehearsal?'<span class="badge b-rehearsal">REHEARSAL</span>':""}
+      <div class="bar"><i style="width:${pct}%"></i></div><span class="sub">${Math.min(s.index+1,total)} of ${total}</span></div>
+      <div class="top">${micPill()}<span class="spacer"></span>${voiceBtn()}</div>`;
+  if(s.complete){
+    const out=s.outcome(Setup.cleared()), bad=/NOT CLEARED|INCOMPLETE/.test(out), openN=s.rehearsal?0:Setup.open().length;
+    return top+`<div class="banner ${bad?"bad":s.rehearsal?"warn":"good"}" style="font-size:1.2rem">${esc(out)}</div>
+      ${openN&&s.kind==="preflight"?`<div class="banner bad">${openN} setup gate(s) open. This preflight does not clear the aircraft.</div>`:""}
+      <div class="card"><b>Record saved on this phone</b><div class="note">${esc(s.sid)}.txt</div>
+      ${s.naItems().length?`<p><b>N/A items</b></p>${s.naItems().map(([i,r])=>`<div class="note">${esc(i.id)}: ${esc(r)}</div>`).join("")}`:""}
+      <div class="row" style="margin-top:12px"><button class="small" id="sharecur">Share record</button><button class="small" id="back">Back one item</button></div>
+      <div class="row" style="margin-top:12px"><button class="start" id="close" style="min-height:64px">Done</button></div></div>`;
+  }
+  const items=s.items.map(i=>{const stt=s.held&&c===i?"Hold":s.result(i.id).status;return `<li><span class="s ${stt==="N/A"?"NA":stt}">${esc(stt)}</span><span><b>${esc(i.id)}</b> ${esc(i.text)}${i.critical?" *":""}</span></li>`}).join("");
+  return top+`<div class="msg">${esc(message)}</div>
+   <div class="card itemcard ${s.held?"held":""}"><div class="section">${esc(c.title)}</div>
+      <div><span class="iid">${esc(c.id)}</span> ${c.critical?'<span class="badge b-crit">CRITICAL</span>':""}${c.touch_only?' <span class="badge b-rehearsal">TOUCH TO CONFIRM</span>':""}</div>
+      <div class="itext">${esc(c.text)}</div>${c.note?`<div class="note">${esc(c.note)}</div>`:""}
+      <div class="holdbox">ON HOLD at ${esc(c.id)}. Clear hold, then recheck this same item.</div></div>
+    <div class="actions">${s.held
+      ? `<button class="clear-btn" id="clear">CLEAR HOLD</button>`
+      : `<button class="hold-btn" id="hold">HOLD</button><button class="check-btn" id="check">CHECK</button>`}</div>
+    <div class="second"><button id="repeat">Repeat</button><button id="back" ${s.index===0||s.held?"disabled":""}>Back one item</button>
+      <button id="na" ${s.held||c.critical?"disabled":""}>${c.critical?"N/A not allowed":"Mark N/A"}</button></div>
+    <div class="qr">${CL.quick_reference.map(q=>`<div>${esc(q)}</div>`).join("")}</div>
+    <div class="card" style="margin-top:12px"><details><summary>All items (${s.index} of ${total} resolved)</summary><ol class="items">${items}</ol></details>
+      <div class="row" style="margin-top:8px"><button class="small" id="abort">End checklist early</button></div></div>`;
+}
+
+function bind(){
+  const on=(id,fn)=>{const e=$(id); if(e)e.onclick=fn};
+  ["site","notes","pilot"].forEach(k=>{const e=$(k); if(e)e.oninput=()=>form[k]=e.value});
+  const reh=$("rehearsal"); if(reh)reh.onchange=()=>{form.rehearsal=reh.checked;render()};
+  on("voice",()=>setVoice(!voiceOn));
+  on("pre",()=>start("preflight")); on("post",()=>start("postflight"));
+  on("resume",resume); on("discard",()=>{discardResumable("discarded by pilot");render()});
+  on("records",()=>{view="records";render()}); on("home",()=>{view="home";render()});
+  on("import",()=>$("importfile").click());
+  on("export",()=>shareText("setup.json",JSON.stringify(Setup.data,null,1)));
+  on("dlvoice",async()=>{ offline="downloading"; render();
+    try{ const ok=await SR.install({langs:["en-US"],processLocally:true}); offline=ok?"available":"downloadable"; if(ok)Voice.local=true; else message="Offline voice download did not complete."; }
+    catch(e){ offline="downloadable"; message="Offline voice download failed: "+e.message; }
+    render(); });
+  document.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.id;
+    if(b.dataset.act==="mark"){const n=prompt("Mark "+id+" done. Optional note (who, how, date):","");if(n!==null){Setup.mark(id,n);render()}}
+    else if(confirm("Reopen "+id+"? Live preflight will be blocked until it is done again.")){Setup.reopen(id,"reopened by pilot");render()}
+  });
+  document.querySelectorAll("[data-rec]").forEach(b=>b.onclick=()=>{const r=store.get(K.records,{})[b.dataset.rec];$("rectitle").textContent=b.dataset.rec;$("rectext").textContent=r.text;$("recdlg").showModal()});
+  document.querySelectorAll("[data-share]").forEach(b=>b.onclick=()=>{const r=store.get(K.records,{})[b.dataset.share];shareText(b.dataset.share+".txt",r.text)});
+  on("shareall",()=>{const recs=store.get(K.records,{});shareText("t960-records-"+sidStamp(Date.now())+".txt",Object.keys(recs).sort().map(k=>"===== "+k+" =====\n"+recs[k].text).join("\n"))});
+  on("clearrecs",()=>{if(confirm("Delete all records from this phone? Share them first if you need them. This cannot be undone.")){store.del(K.records);render()}});
+  if(!session)return;
+  const cur=session.current&&session.current.id;
+  on("check",()=>act("check",{item:cur})); on("hold",()=>act("hold",{item:cur})); on("clear",()=>act("clear"));
+  on("repeat",()=>act("repeat")); on("back",()=>act("back"));
+  on("close",closeSession); on("sharecur",()=>shareText(session.sid+".txt",renderRecord(session)));
+  on("abort",()=>{if(confirm("End this checklist before it is complete? It will be recorded as abandoned."))abortSession()});
+  on("na",()=>{$("nareason").value="";$("nadlg").showModal()});
+}
+$("nadlg").querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{$("nareason").value=b.dataset.r});
+$("nacancel").onclick=()=>$("nadlg").close();
+$("naok").onclick=()=>{const reason=$("nareason").value.trim(); if(!reason){$("nareason").focus();return}
+  const cur=session.current.id; $("nadlg").close(); if(!act("na",{item:cur,reason}))alert(message)};
+$("recclose").onclick=()=>$("recdlg").close();
+$("recshare").onclick=()=>shareText($("rectitle").textContent+".txt",$("rectext").textContent);
+$("importfile").onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=""; if(!f)return;
+  try{ const d=JSON.parse(await f.text()); if(!d||typeof d.done!=="object")throw new Error("not a setup.json file");
+    const n=Object.keys(d.done).filter(k=>CL.byId(k)).length;
+    if(!confirm(`Import ${n} done gate(s) from ${f.name}? This replaces the gates on this phone.`))return;
+    store.set(K.setup,{done:d.done,history:(d.history||[]).concat([{at:iso(Date.now()),item:"*",action:"imported",note:f.name}])}); Setup.load(); render();
+  }catch(err){ alert("Could not import: "+err.message); }
+};
+// Volume-key or hardware keyboard Escape = HOLD, like the PC app.
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&session&&!session.complete&&!session.held&&!$("nadlg").open)act("hold",{item:session.current.id}) });
+
+/* ---------------- boot ---------------- */
+(async()=>{
+  try{
+    const r=await fetch("checklist.json",{cache:"no-cache"}); CL=loadChecklist(await r.json());
+  }catch(e){ app.innerHTML=`<div class="banner bad">The checklist could not be loaded: ${esc(e.message)}</div>`; return; }
+  buildPron(); Setup.load(); loadResumable();
+  if("speechSynthesis" in window){speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged=()=>{}}
+  render();
+  offline=await checkOfflineVoice(); render();
+  if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+})();
+</script>
+</body>
+</html>

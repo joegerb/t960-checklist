@@ -1,0 +1,144 @@
+{
+  "name": "T-960 flight-day checklist",
+  "revision": "1.0",
+  "quick_reference": [
+    "Low battery: 21.6 V (return) / 21.0 V (land). Preliminary, not validated under load.",
+    "Hold wins over everything. Any unresolved safety item means HOLD."
+  ],
+  "pronunciations": {
+    "HDOP": "H D O P",
+    "GNSS": "G N S S",
+    "GPS": "G P S",
+    "EKF": "E K F",
+    "OSD": "O S D",
+    "VTX": "V T X",
+    "FPV": "F P V",
+    "RTL": "R T L",
+    "ESCs": "E S Cs",
+    "ESC": "E S C",
+    "CW": "clockwise",
+    "CCW": "counter clockwise",
+    "FAA": "F A A",
+    "SD": "S D",
+    "CAN": "can",
+    "RF": "R F",
+    "QS8": "Q S 8",
+    "°F": " degrees Fahrenheit",
+    "°C": " degrees Celsius"
+  },
+  "groups": [
+    {
+      "id": "S", "phase": "setup",
+      "title": "Setup gates: complete before maiden flight; reopen after any change or repair",
+      "items": [
+        {"text": "All six motor positions verified against the frame, props off.", "critical": true},
+        {"text": "All six motor rotation directions verified, props off.", "critical": true},
+        {"text": "Correct CW and CCW propellers installed at every position.", "critical": true},
+        {"text": "Outdoor compass calibration completed and heading verified against a known direction.", "critical": true},
+        {"text": "Full parameter file exported and saved."},
+        {"text": "Radio failsafe validated by the approved procedure, props off.", "critical": true},
+        {"text": "Battery low and critical voltage actions validated, thresholds reviewed under load.", "critical": true},
+        {"text": "Switches and flight modes verified: RTL, retracts, FPV power and motor emergency stop.", "critical": true, "note": "Motor emergency stop is a suggested addition; remove if your setup has none."},
+        {"text": "Futaba range test completed.", "critical": true},
+        {"text": "Aircraft weighed; center of gravity and thrust reserve assessed.", "critical": true},
+        {"text": "FPV mount permanent; camera clear of arm-securing screws; folding and propeller clearance verified."},
+        {"text": "FPV power relay installed; startup and signal-loss behavior verified, video does not drop in flight."},
+        {"text": "Landing gear retract operation verified under aircraft weight."},
+        {"text": "FAA registration marked on the aircraft; Remote ID compliance confirmed for the intended flights.", "critical": true},
+        {"text": "VTX thermal test with the permanent mount, at least 30 minutes at the intended RF power, at normal temperature."}
+      ]
+    },
+    {
+      "id": "A", "phase": "preflight",
+      "title": "Preflight: site and airspace",
+      "items": [
+        {"text": "Weather within limits: wind, precipitation and temperature.", "critical": true, "note": "Set your own wind limit; none is defined in the report."},
+        {"text": "Visibility is suitable."},
+        {"text": "Airspace checked; required authorizations in place.", "critical": true},
+        {"text": "Registration valid and marked on the aircraft.", "critical": true},
+        {"text": "Visual line of sight can be maintained."},
+        {"text": "Obstacles identified."},
+        {"text": "No uninvolved people in the flight area.", "critical": true},
+        {"text": "Takeoff and landing area suitable and clear."},
+        {"text": "Alternate landing area identified."}
+      ]
+    },
+    {
+      "id": "B", "phase": "preflight",
+      "title": "Preflight: airframe, aircraft unpowered",
+      "items": [
+        {"text": "All six arm locks secure.", "critical": true},
+        {"text": "All six propellers undamaged and the correct direction for each position.", "critical": true},
+        {"text": "All six propeller retainers secure.", "critical": true},
+        {"text": "Motors turn freely by hand, no rubbing or grinding."},
+        {"text": "Landing gear secure and retract path clear."},
+        {"text": "GNSS mast, receiver and telemetry antennas secure and clear of propellers."},
+        {"text": "FPV camera mount and antennas secure and clear of propellers."},
+        {"text": "Wiring and connectors secure, no chafing; CAN connectors seated."},
+        {"text": "Payload and equipment mounts secure."},
+        {"text": "Pixhawk SD card installed."}
+      ]
+    },
+    {
+      "id": "C", "phase": "preflight",
+      "title": "Preflight: power and transmitter",
+      "items": [
+        {"text": "Both flight packs undamaged, no swelling.", "critical": true},
+        {"text": "Both packs at least 50 °F (10 °C) and not hot.", "critical": true, "say": "Both packs at least 50 degrees Fahrenheit and not hot.", "note": "Suggested minimum for cold-weather LiPo use; adjust to your pack maker's guidance."},
+        {"text": "Both packs charged and within 0.1 V of each other before paralleling.", "critical": true, "say": "Both packs charged and within 0.1 volts of each other before paralleling.", "note": "0.1 V is a commonly used parallel-connection limit; confirm against your pack maker's guidance."},
+        {"text": "Packs restrained; QS8 connector fully seated.", "critical": true},
+        {"text": "Futaba transmitter charged and the correct model selected."},
+        {"text": "Transmitter on, throttle at minimum, switches in safe positions.", "critical": true},
+        {"text": "Everyone clear of the propellers. Connect both flight packs.", "critical": true}
+      ]
+    },
+    {
+      "id": "D", "phase": "preflight",
+      "title": "Preflight: power-up and systems",
+      "items": [
+        {"text": "Flight controller booted; no error tones; all six ESCs report.", "critical": true},
+        {"text": "Telemetry link to the ground station connected."},
+        {"text": "Battery voltage on the ground station and OSD matches the pack."},
+        {"text": "GPS 3D fix, at least 10 satellites, HDOP below 2.0.", "critical": true, "say": "G P S three D fix, at least 10 satellites, H D O P below 2.0.", "note": "Suggested thresholds. The report recorded about 15 satellites and HDOP 1.7."},
+        {"text": "Compass and EKF healthy; no pre-arm warnings.", "critical": true},
+        {"text": "Remote ID is broadcasting, if required for this flight."},
+        {"text": "FPV video and OSD live; VTX fan running; VTX not hot."},
+        {"text": "Control check: stick inputs move the correct axes on the ground station.", "critical": true},
+        {"text": "Intended takeoff mode selected; home position set.", "critical": true},
+        {"text": "RTL altitude and return path suitable."},
+        {"text": "Landing gear down for takeoff.", "critical": true},
+        {"text": "Flight logging active."}
+      ]
+    },
+    {
+      "id": "E", "phase": "preflight",
+      "title": "Preflight: final go or no-go",
+      "items": [
+        {"text": "Abort criteria reviewed. Low battery return at 21.6 volts, critical land at 21.0 volts. Land early.", "critical": true, "note": "Preliminary thresholds; not yet validated under load."},
+        {"text": "Flight timer set."},
+        {"text": "Flight plan reviewed: conservative first hover and landing."},
+        {"text": "Launch area clear immediately before arming.", "critical": true},
+        {"text": "Pilot confirms go. Any unresolved safety item means no-go. Touch the screen to confirm.", "critical": true, "touch_only": true}
+      ]
+    },
+    {
+      "id": "P", "phase": "postflight",
+      "title": "Postflight",
+      "items": [
+        {"text": "Aircraft disarmed.", "critical": true},
+        {"text": "All motors stopped before approaching.", "critical": true},
+        {"text": "Both flight packs disconnected.", "critical": true},
+        {"text": "Transmitter off."},
+        {"text": "Packs, motors and ESCs checked for unusual heat."},
+        {"text": "VTX and FPV mount checked for heat."},
+        {"text": "Each pack voltage recorded; packs checked for swelling; suspect packs set aside.", "critical": true},
+        {"text": "Propellers, arm locks and hardware checked for damage or looseness."},
+        {"text": "Wiring and connectors checked for heating or chafing."},
+        {"text": "Flight log saved."},
+        {"text": "Flight time and battery used recorded."},
+        {"text": "Warnings, faults and handling notes recorded."},
+        {"text": "Packs charged to storage voltage, 22.8 volts, if not flying again soon."}
+      ]
+    }
+  ]
+}
